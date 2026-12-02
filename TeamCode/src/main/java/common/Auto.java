@@ -1,5 +1,7 @@
 package common;
 
+import static com.qualcomm.robotcore.eventloop.opmode.OpMode.blackboard;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -32,8 +34,8 @@ public class Auto {
     public static PoseData PARK =            new PoseData(+55.00, -20.00, 180);
     public static PoseData PARK_AUDIENCE =   new PoseData(+55.00, -50.00, 180);
 
-    public enum Alliance {BLUE, RED}
-    public Alliance alliance;
+    //public enum Alliance {BLUE, RED}
+    public Alliance.Type alliance;
 
     public enum PathState {
         START_HIVE_UP, START_HIVE_DOWN, START_CONNOR, SHOOT_ONE, SHOOT_TWO, GARDEN, FLOWER, FLOWER_AUDIENCE, CHANGE_SIDES, PARK, PARK_AUDIENCE, UNKNOWN;
@@ -70,7 +72,7 @@ public class Auto {
     }
 
     public Auto(LinearOpMode opMode,
-                Alliance alliance,
+                Alliance.Type alliance,
                 PathState[] order,
                 double launcherSpeed,
                 long delay) {
@@ -87,6 +89,8 @@ public class Auto {
 
         robot.setLauncherSpeed(launcherSpeed);
         navigate.setStartingPose(0);
+
+        Alliance.set(alliance);
     }
 
     public void runAuto() {
@@ -253,8 +257,8 @@ public class Auto {
     private Pose createPose(double x, double y, double heading) {
 
         // The coordinates are the same for both alliances except the red alliance is a flipped mirror image
-        double sign   = (alliance == Alliance.BLUE) ? 1 : -1;
-        double rotate  = (alliance == Alliance.BLUE) ? 0 : - 180;
+        double sign   = (alliance == Alliance.Type.BLUE) ? 1 : -1;
+        double rotate  = (alliance == Alliance.Type.BLUE) ? 0 : - 180;
         return new Pose(x * sign, y * sign, Math.toRadians(AngleUnit.normalizeDegrees(heading + rotate)));
     }
 

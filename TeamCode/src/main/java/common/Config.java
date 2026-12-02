@@ -34,4 +34,7 @@ public class Config {
     public static final String LAUNCHER_LEFT       = "launcherLeft";
     public static final String LAUNCHER_RIGHT      = "launcherRight";
     public static final String LINEAR_SERVO        = "linearServo";
+
+    public static final String ALLIANCE_KEY        = "Alliance";
+
 }

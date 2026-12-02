@@ -12,17 +12,21 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
+import common.Alliance;
 import common.Config;
 import common.Drive;
 import common.DriveControl;
 import common.DriveGamepad;
 import common.Floodgate;
+import common.Gate;
 import common.Intake;
 import common.Logger;
 import common.Trigger;
 import utils.Increment;
+import utils.Pose;
 
 @TeleOp(name="BioBuzz TeleOp", group="Competition")
 @SuppressLint("DefaultLocale")
@@ -51,14 +55,18 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
     double intakeSpeed = 0.3;
 
+    DriveControl driveControl;
+    DriveGamepad driveGamepad;
+
     private DcMotorEx motor;
     private Intake intake;
-    private CRServo triggerServo;
-    private boolean servoOn = false;
 
     private Trigger trigger;
 
+    private Gate gate;
+
     Telemetry.Item speedMsg;
+    boolean customSpeed = true;
 
     @Override
     public void runOpMode() {
@@ -87,19 +95,22 @@ public class BioBuzzTeleOp extends LinearOpMode {
         intake = new Intake(this);
         intake.setSpeed(intakeSpeed);
 
-        //triggerServo = hardwareMap.get(CRServo.class, Config.TRIGGER);
-
         Drive drive = new Drive(this);
 
-        DriveControl driveControl = new DriveControl(this, drive);
+        driveControl = new DriveControl(this, drive);
         driveControl.reset();
         driveControl.start();
 
-        DriveGamepad driveGamepad = new DriveGamepad(this, driveControl);
+        driveGamepad = new DriveGamepad(this, driveControl);
         driveGamepad.start();
+        driveGamepad.setCallback(this::lineUpWithGoal);
 
         trigger = new Trigger(this);
         trigger.start();
+
+        gate = new Gate(this);
+        gate.start();
+        gate.close(0);
 
         speedIncrement = new Increment(1, 2, 3);
 
@@ -140,9 +151,9 @@ public class BioBuzzTeleOp extends LinearOpMode {
             runLauncher(true, -20);
             Thread.sleep(2000);
 
-            runLauncher(false, 0);
+            runLauncher(true, 0);
             trigger.off();
-            intake.off();
+            intake.on();
 
             //running = ! running;
 
@@ -155,15 +166,14 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
             // Pull the trigger
         } else if (gamepad.right_trigger > 0) {
-            servoOn = !servoOn;
-            //triggerServo.setPower(servoOn ? 1.0 : 0.0);
-            trigger.on();
+            gate.open();
             while (gamepad.right_trigger > 0) {
                 Thread.yield();
             }
 
             // Fire all the artifacts
         } else if (gamepad.left_trigger > 0) {
+            gate.close(0);
             while (gamepad.left_trigger > 0) {
                 Thread.yield();
             }
@@ -258,5 +268,75 @@ public class BioBuzzTeleOp extends LinearOpMode {
         if (run) spinUpStartTime = System.currentTimeMillis();
         updateSpeed(run ? speed : 0);
         Logger.debug("launcher running: %b  speed: %5.0f", run, speed);
+    }
+
+    private void displaySpeed() {
+        speedMsg.setValue("%4.0f", speed);
+    }
+
+    /**
+     * Get the velocity of the launcher motors based on the distance to the goal
+     *
+     * @param distance distance to the goal in inches
+     * @return velocity of the launcher motors
+     */
+    private double getVelocity(double distance) {
+
+        double[] distances  = {     60, 65, 74, 77, 84, 90, 100, 200 };
+        double[] velocities = { 25, 26, 27, 28, 29, 30, 31, 38 };
+
+        for (int i = 0; i < distances.length; i++) {
+            if (distance < distances[i]) {
+                return velocities[i];
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Line up with the hive
+     * This method is called by another thread. The intent is that this method will be called as long as a button is pressed
+     * to keep the robot lined up while shooting.
+     */
+    private void lineUpWithGoal() {
+
+        double distance = 0;
+
+        Pose pose = driveControl.getPose();
+
+        // aim for the center of the goal
+        double x = 12.6;
+        double y = 17;
+        if (pose.getY() < 0) {
+            y = -y;
+        }
+
+        String alliance = Alliance.get();
+        if (alliance.equals(Alliance.RED)) {
+            x = -x;
+        }
+
+        double a = x - pose.getX();
+        double b = y - pose.getY();
+        double angle = Math.atan2(b, a);
+        double rotation = AngleUnit.normalizeRadians(pose.getHeading() - angle);
+        double heading =  AngleUnit.normalizeRadians(pose.getHeading() - rotation);
+        Pose newPose = new Pose(pose.getX(), pose.getY(), heading);
+
+        if (! customSpeed) {
+            distance = Math.abs(Math.hypot(a, b));
+            speed = getVelocity(distance);
+        }
+
+        if (! driveControl.isBusy()) {
+            driveControl.moveToPose(newPose, 0.2, 3000);
+        }
+
+        Logger.verbose("pose: %s   new: %s  x: %5.1f   y: %5.1f angle: %5.1f  rotation: %5.1f  alliance: %s  distance: %4.1f  speed: %2.0f",
+                pose, newPose, Math.toDegrees(angle), Math.toDegrees(rotation), alliance, distance, speed);
+
+        //String msg = String.format("rotation: %5.1f  distance: %4.1f", Math.toDegrees(rotation), distance);
+        //displaySpeed();
+        //telemetry.update();
     }
 }

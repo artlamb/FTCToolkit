@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
+import common.Alliance;
 import common.Auto;
 import common.Logger;
 
@@ -21,7 +22,7 @@ public class AutoAudienceShoot extends LinearOpMode {
                     Auto.PathState.PARK_AUDIENCE
             };
 
-            Auto auto = new Auto(this, Auto.Alliance.BLUE, order,29, 0);
+            Auto auto = new Auto(this, Alliance.Type.BLUE, order,29, 0);
 
             auto.runAuto();
 

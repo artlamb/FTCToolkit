@@ -238,7 +238,6 @@ public class Robot extends Thread {
 
         if (on) {
             powerIntake(false);
-            launcher.leverUp();
             launcher.gateOpen();
             launcher.setSpeed(speed);
             launcher.runLauncher();
@@ -258,22 +257,10 @@ public class Robot extends Thread {
         if (on) {
             //launcher.idleLauncher();
             launcher.gateClose();
-            boolean leverDown = launcher.isLeverDown();
-            if (!leverDown) {
-                Logger.message("delaying");
-                launcher.leverDown();
-                delay(1000);
-                Logger.message("done delaying");
-            }
             intake.on();
         } else {
             intake.off();
         }
-    }
-
-    public void loadArtifact() {
-        launcher.leverUp();
-        launcher.gateOpen();
     }
 
     /**

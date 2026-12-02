@@ -31,6 +31,8 @@ public class DriveGamepad extends Thread {
     LinearOpMode opMode;
     DriveControl driveControl;
 
+    private volatile Runnable callback;
+
     public DriveGamepad(LinearOpMode opMode, DriveControl driveControl) {
 
         this.opMode = opMode;
@@ -71,7 +73,7 @@ public class DriveGamepad extends Thread {
             Gamepad gamepad = opMode.gamepad1;
 
             if (gamepad.atRest()) {
-                Thread.yield();
+                opMode.sleep(1);
             }
 
             if (gamepad.back) {
@@ -83,9 +85,16 @@ public class DriveGamepad extends Thread {
             if (gamepad.x) {
                 driveControl.holdPosition();
                 while (gamepad.x) {
-                    Thread.yield();
+                    opMode.sleep(1);
                 }
                 driveControl.releasePosition();
+            }
+
+            if (gamepad.y) {
+                while (gamepad.y) {
+                    callback.run();
+                    opMode.sleep(1);
+                }
             }
 
             /*
@@ -196,5 +205,10 @@ public class DriveGamepad extends Thread {
             driveControl.moveToPose(pose, WAYPOINT_SPEED, 4000 );
         }
     }
+
+    public void setCallback(Runnable callback) {
+        this.callback = callback;
+    }
+
 }
 

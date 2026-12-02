@@ -103,7 +103,6 @@ public class DecodeTeleOpComp extends LinearOpMode {
         launcher = robot.getLauncher();
         launcher.setSpeed(speed);
         launcher.setIdleSpeed(IDLE_SPEED);
-        launcher.setTriggerLoadTime(TRIGGER_LOAD_TIME);
 
         limelight = robot.getLimelight();
         limelight.setPipeline(Limelight.Pipeline.LOCATION);
@@ -174,7 +173,6 @@ public class DecodeTeleOpComp extends LinearOpMode {
 
         } else if (drive2.dpadUpWasPressed()){
             // raise or lower the hopper lever
-            launcher.leverToggle();
 
         } else if (drive2.dpadDownWasPressed()) {
             // toggle launcher power
@@ -185,7 +183,6 @@ public class DecodeTeleOpComp extends LinearOpMode {
             intake.toggleReverse();
 
         } else if (drive2.dpadRightWasPressed()) {
-            launcher.pullTrigger();
 
         } else if (drive2.right_trigger > 0) {
             // fire one artifact
@@ -450,12 +447,10 @@ public class DecodeTeleOpComp extends LinearOpMode {
         }
 
         intake.off();
-        launcher.leverUp();
         launcher.gateOpen();
 
         driveControl.moveToPose(waypoint, 0.8, 5000);
         launcher.runLauncher();
-        launcher.loadArtifact();
 
         sleep(100);
         long timeout = 5000;
