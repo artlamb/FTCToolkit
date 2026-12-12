@@ -10,8 +10,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 public class Gate extends Thread {
 
-    public static double GATE_RIGHT_CLOSED = 0.65;
-    public static double GATE_LEFT_CLOSED = 0.37;
+    public static double GATE_RIGHT_CLOSED = 0.69;
+    public static double GATE_LEFT_CLOSED = 0.33;
 
     public static double GATE_RIGHT_OPENED = 0.48;
     public static double GATE_LEFT_OPENED = 0.520;

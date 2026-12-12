@@ -108,7 +108,7 @@ public class BioBuzzTeleOp extends LinearOpMode {
         driveGamepad.setCallback(this::lineUpWithGoal);
 
         trigger = new Trigger(this);
-        //trigger.start();
+        trigger.start();
 
         gate = new Gate(this);
         gate.start();
@@ -181,10 +181,12 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
         } else if (gamepad.right_trigger > 0) {
             // Open the gate for as long as the trigger is held.
+            trigger.on();
             gate.open(0);
             while (gamepad.right_trigger > 0) {
                 Thread.yield();
             }
+            trigger.off();
             gate.close(0);
 
         } else if (gamepad.left_bumper) {

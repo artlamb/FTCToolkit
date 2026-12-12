@@ -2,19 +2,30 @@ package common;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 public class Trigger extends Thread {
 
     private final LinearOpMode opMode;
-    private final CRServo triggerServo;
+    private final DcMotorEx trigger;
 
     private enum TRIGGER_STATE { IDLE, FIRING }
     private volatile TRIGGER_STATE state = TRIGGER_STATE.IDLE;
     private long startTime = 0;
 
+    private final double power = 0.3;
+
+    private long timeout = 3000;
+
     public Trigger(LinearOpMode opMode) {
         this.opMode = opMode;
-        this.triggerServo = opMode.hardwareMap.get(CRServo.class, Config.TRIGGER);
+        this.trigger = opMode.hardwareMap.get(DcMotorEx.class, Config.TRIGGER);
+        trigger.setDirection(DcMotorSimple.Direction.REVERSE);
+        trigger.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        trigger.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        trigger.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
     }
 
     /**
@@ -39,9 +50,9 @@ public class Trigger extends Thread {
 
                 if (state == TRIGGER_STATE.FIRING) {
                     long elapsed = System.currentTimeMillis() - startTime;
-                    long remaining = 3000 - elapsed;
+                    long remaining = timeout - elapsed;
                     if (remaining <= 0) {
-                        triggerServo.setPower(0.0);
+                        trigger.setPower(0.0);
                         state = TRIGGER_STATE.IDLE;
                     } else {
                         try {
@@ -71,7 +82,7 @@ public class Trigger extends Thread {
         if (isRunning()) {
             off();
         } else {
-            on();
+            on(0);
         }
     }
 
@@ -80,29 +91,37 @@ public class Trigger extends Thread {
      */
     public void off() {
         synchronized (this) {
-            triggerServo.setPower(0.0);
+            trigger.setPower(0.0);
             state = TRIGGER_STATE.IDLE;
             this.notifyAll();
         }
         Logger.debug("trigger off");
     }
 
+    public void on() {
+        on(timeout);
+    }
+
     /**
      * Turn the trigger servo on to start a firing sequence
      */
-    public void on() {
+    public void on(long delay) {
         synchronized (this) {
-            triggerServo.setPower(1.0);
-            startTime = System.currentTimeMillis();
-            state = TRIGGER_STATE.FIRING;
-            this.notifyAll();
+            trigger.setPower(power);
+            if (delay > 0) {
+                startTime = System.currentTimeMillis();
+                state = TRIGGER_STATE.FIRING;
+                this.notifyAll();
+            } else {
+                state = TRIGGER_STATE.IDLE;
+            }
         }
         Logger.debug("trigger on");
     }
 
     public void reverse() {
         synchronized (this) {
-            triggerServo.setPower(-1.0);
+            trigger.setPower(-power);
             startTime = System.currentTimeMillis();
             state = TRIGGER_STATE.FIRING;
             this.notifyAll();
