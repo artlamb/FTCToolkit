@@ -172,17 +172,17 @@ public class BioBuzzTeleOp extends LinearOpMode {
         } else if (gamepad.yWasPressed()) {
             intake.toggle();
 
-        } else if (gamepad.right_trigger > 0) {
+        } else if (gamepad.left_trigger > 0) {
             // Pull the trigger and release if after a predetermined number of milliseconds
             gate.open();
-            while (gamepad.right_trigger > 0) {
+            while (gamepad.left_trigger > 0) {
                 Thread.yield();
             }
 
-        } else if (gamepad.left_trigger > 0) {
+        } else if (gamepad.right_trigger > 0) {
             // Open the gate for as long as the trigger is held.
             gate.open(0);
-            while (gamepad.left_trigger > 0) {
+            while (gamepad.right_trigger > 0) {
                 Thread.yield();
             }
             gate.close(0);
