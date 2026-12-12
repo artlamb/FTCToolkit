@@ -37,6 +37,8 @@ public class DriveGamepad extends Thread {
 
         this.opMode = opMode;
         this.driveControl = driveControl;
+        this.setName("DriveGamepad");
+
     }
 
     /**
@@ -93,7 +95,7 @@ public class DriveGamepad extends Thread {
             if (gamepad.y) {
                 while (gamepad.y) {
                     callback.run();
-                    opMode.sleep(1);
+                    opMode.sleep(100);
                 }
             }
 

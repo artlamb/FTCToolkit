@@ -10,10 +10,11 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 public class Gate extends Thread {
 
-    public static double GATE_RIGHT_CLOSED = 0.5;
-    public static double GATE_RIGHT_OPENED = 0.700;
-    public static double GATE_LEFT_CLOSED = 0.520;
-    public static double GATE_LEFT_OPENED = 0.300;
+    public static double GATE_RIGHT_CLOSED = 0.65;
+    public static double GATE_LEFT_CLOSED = 0.37;
+
+    public static double GATE_RIGHT_OPENED = 0.48;
+    public static double GATE_LEFT_OPENED = 0.520;
 
     public static long GATE_WAIT_TIME = 3000; // time in milliseconds for the gate to remain open/close
 
@@ -34,6 +35,8 @@ public class Gate extends Thread {
      * @param opMode The active {@link LinearOpMode} instance.
      */
     public Gate(LinearOpMode opMode) {
+
+        this.setName("Gate");
         this.opMode = opMode;
         gateRight = opMode.hardwareMap.get(Servo.class, Config.GATE_RIGHT);
         gateLeft = opMode.hardwareMap.get(Servo.class, Config.GATE_LEFT);

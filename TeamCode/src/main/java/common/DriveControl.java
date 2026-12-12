@@ -145,7 +145,7 @@ public class DriveControl extends Thread {
      */
     public DriveControl(LinearOpMode opMode, Drive drive) {
 
-        this.setName("driveControl");
+        this.setName("DriveControl");
         this.opMode = opMode;
         this.drive = drive;
         driveState = DRIVE_STATE.IDLE;

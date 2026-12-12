@@ -20,6 +20,8 @@ public class Pinpoint {
     private static final double GOBILDA_4_BAR_POD    = 19.89436789f; //ticks-per-mm for the goBILDA 4-Bar Pod
     public  static double ENCODER_SCALE = 1.0;
 
+
+
     public Pinpoint(LinearOpMode opMode) {
 
         pinpointDrive = opMode.hardwareMap.get(GoBildaPinpointDriver.class,Config.PINPOINT);

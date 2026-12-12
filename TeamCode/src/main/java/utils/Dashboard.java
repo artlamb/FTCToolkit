@@ -19,7 +19,7 @@ import common.Logger;
 public class Dashboard {
 
     public static boolean enabled = true;
-    public static boolean drawFieldImage = true;
+    public static boolean drawFieldImage = false;
 
     private TelemetryPacket packet;
     Pose robotPose = new Pose(0, 0,0);

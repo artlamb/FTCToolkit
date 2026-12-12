@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -35,7 +34,8 @@ import utils.Pose;
 
 public class BioBuzzTeleOp extends LinearOpMode {
 
-    public static double runSpeed = 78;
+    double intakeSpeed = 0.6;
+    public static double launcherSpeed = 78;
     public static double idleSpeed = 78;
     //public static PIDFCoefficients coefficientsLeft  = new PIDFCoefficients(50, 0, 0, 14.5);
     public static PIDFCoefficients pidfLauncher  = new PIDFCoefficients(40, 1, 0, 0);
@@ -44,7 +44,9 @@ public class BioBuzzTeleOp extends LinearOpMode {
     Floodgate floodgate;
 
     Increment speedIncrement;
-    private double speed = runSpeed;
+    Increment intakeSspeedIncrement;
+
+    private double speed = launcherSpeed;
     boolean running = false;
     boolean idling = false;
     boolean speedChanged = false;
@@ -53,7 +55,6 @@ public class BioBuzzTeleOp extends LinearOpMode {
     private long   leftTime = 0;
     private long   spinUpStartTime;
 
-    double intakeSpeed = 0.3;
 
     DriveControl driveControl;
     DriveGamepad driveGamepad;
@@ -66,6 +67,7 @@ public class BioBuzzTeleOp extends LinearOpMode {
     private Gate gate;
 
     Telemetry.Item speedMsg;
+    Telemetry.Item intakeSpeedMsg;
     boolean customSpeed = true;
 
     @Override
@@ -98,7 +100,7 @@ public class BioBuzzTeleOp extends LinearOpMode {
         Drive drive = new Drive(this);
 
         driveControl = new DriveControl(this, drive);
-        driveControl.reset();
+        //driveControl.reset();
         driveControl.start();
 
         driveGamepad = new DriveGamepad(this, driveControl);
@@ -106,16 +108,20 @@ public class BioBuzzTeleOp extends LinearOpMode {
         driveGamepad.setCallback(this::lineUpWithGoal);
 
         trigger = new Trigger(this);
-        trigger.start();
+        //trigger.start();
 
         gate = new Gate(this);
         gate.start();
         gate.close(0);
 
         speedIncrement = new Increment(1, 2, 3);
+        intakeSspeedIncrement = new Increment(0.01, 0.02, 0.03);
 
         speedMsg = telemetry.addData("Motor speed", 0);
-        setDisplaySpeed(speedMsg);
+        intakeSpeedMsg = telemetry.addData("Intake speed", 0);
+
+        displayLauncherSpeed();
+        displayIntakeSpeed();
 
         telemetry.addData("\nControls", "\n" +
                 "  a - start / stop launcher motors\n" +
@@ -124,6 +130,8 @@ public class BioBuzzTeleOp extends LinearOpMode {
                 "  right trigger - fire pollen\n" +
                 "  left bumper - decrease motor speed\n" +
                 "  right bumper - increase motor speed\n" +
+                "  dpad down - decrease intake speed\n" +
+                "  dpad up  - increase intake speed\n" +
                 "\n");
         telemetry.update();
     }
@@ -131,12 +139,12 @@ public class BioBuzzTeleOp extends LinearOpMode {
     private void handleGamepad() throws InterruptedException {
         Gamepad gamepad = gamepad2;
 
-        // Start the launcher motor
         if (gamepad.aWasPressed()) {
-            runLauncher(! running, runSpeed);
+            // Start the launcher motor
+            runLauncher(! running, launcherSpeed);
 
-            // Stop the launcher motor
         } else if (gamepad.bWasPressed()) {
+            // Stop the launcher motor
             //runLauncher(true, (idling ? runSpeed : idleSpeed));
             //idling = ! idling;
 
@@ -164,39 +172,60 @@ public class BioBuzzTeleOp extends LinearOpMode {
         } else if (gamepad.yWasPressed()) {
             intake.toggle();
 
-            // Pull the trigger
         } else if (gamepad.right_trigger > 0) {
+            // Pull the trigger and release if after a predetermined number of milliseconds
             gate.open();
             while (gamepad.right_trigger > 0) {
                 Thread.yield();
             }
 
-            // Fire all the artifacts
         } else if (gamepad.left_trigger > 0) {
-            gate.close(0);
+            // Open the gate for as long as the trigger is held.
+            gate.open(0);
             while (gamepad.left_trigger > 0) {
                 Thread.yield();
             }
+            gate.close(0);
 
-            // increase motor speed
         } else if (gamepad.left_bumper) {
+            // decrease motor speed
             speedIncrement.reset();
             while (gamepad.left_bumper) {
                 speed = Math.max(speed - speedIncrement.get(), 0);
-                setDisplaySpeed(speedMsg);
+                displayLauncherSpeed();
                 telemetry.update();
                 updateSpeed(speed);
             }
 
-            // decrease the motor speed
         } else if (gamepad.right_bumper) {
+            // increase the motor speed
             speedIncrement.reset();
             while (gamepad.right_bumper) {
                 speed = Math.min(speed + speedIncrement.get(), 120);
-                setDisplaySpeed(speedMsg);
+                displayLauncherSpeed();
                 telemetry.update();
             }
             updateSpeed(speed);
+
+        } else if (gamepad.dpad_down) {
+            // decrease to intake motor speed
+            intakeSspeedIncrement.reset();
+            while (gamepad.dpad_down) {
+                intakeSpeed = Math.max(intakeSpeed - intakeSspeedIncrement.get(), 0.3);
+                intake.setSpeed(intakeSpeed);
+                displayIntakeSpeed();
+                telemetry.update();
+            }
+
+        } else if (gamepad.dpad_up) {
+            // increase to intake motor speed
+            intakeSspeedIncrement.reset();
+            while (gamepad.dpad_up) {
+                intakeSpeed = Math.min(intakeSpeed + intakeSspeedIncrement.get(), 0.9);
+                intake.setSpeed(intakeSpeed);
+                displayIntakeSpeed();
+                telemetry.update();
+            }
         }
     }
 
@@ -255,23 +284,23 @@ public class BioBuzzTeleOp extends LinearOpMode {
         }
     }
 
-    private void setDisplaySpeed(Telemetry.Item item) {
-        item.setValue("%5.3f", speed);
+    private void displayLauncherSpeed() {
+        speedMsg.setValue("%5.3f", speed);
+    }
+
+    private void displayIntakeSpeed() {
+        intakeSpeedMsg.setValue("%5.2f", intakeSpeed);
     }
 
     private void setPID( ) {
         motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfLauncher);
-        updateSpeed(runSpeed);
+        updateSpeed(launcherSpeed);
     }
 
     private void runLauncher(boolean run, double speed)  {
         if (run) spinUpStartTime = System.currentTimeMillis();
         updateSpeed(run ? speed : 0);
         Logger.debug("launcher running: %b  speed: %5.0f", run, speed);
-    }
-
-    private void displaySpeed() {
-        speedMsg.setValue("%4.0f", speed);
     }
 
     /**
@@ -300,13 +329,17 @@ public class BioBuzzTeleOp extends LinearOpMode {
      */
     private void lineUpWithGoal() {
 
+        Logger.debug("Lining up");
+
         double distance = 0;
+
+        if (driveControl.isBusy()) return;
 
         Pose pose = driveControl.getPose();
 
         // aim for the center of the goal
         double x = 12.6;
-        double y = 17;
+        double y = 13;
         if (pose.getY() < 0) {
             y = -y;
         }
@@ -328,15 +361,11 @@ public class BioBuzzTeleOp extends LinearOpMode {
             speed = getVelocity(distance);
         }
 
+        Logger.debug("pose: %s   new: %s  x: %5.1f   y: %5.1f  angle: %5.1f  rotation: %5.1f  alliance: %s  distance: %4.1f  speed: %2.0f",
+                pose, newPose, x, y, Math.toDegrees(angle), Math.toDegrees(rotation), alliance, distance, speed);
+
         if (! driveControl.isBusy()) {
-            driveControl.moveToPose(newPose, 0.2, 3000);
+            driveControl.moveToPose(newPose, 0.5, 3000);
         }
-
-        Logger.verbose("pose: %s   new: %s  x: %5.1f   y: %5.1f angle: %5.1f  rotation: %5.1f  alliance: %s  distance: %4.1f  speed: %2.0f",
-                pose, newPose, Math.toDegrees(angle), Math.toDegrees(rotation), alliance, distance, speed);
-
-        //String msg = String.format("rotation: %5.1f  distance: %4.1f", Math.toDegrees(rotation), distance);
-        //displaySpeed();
-        //telemetry.update();
     }
 }

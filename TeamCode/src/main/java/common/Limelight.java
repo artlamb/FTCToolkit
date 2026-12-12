@@ -132,6 +132,9 @@ public class Limelight {
     }
 
     public int GetAprilTagID() {
+
+        if (limelight == null) return 0 ;
+
         LLResult result = limelight.getLatestResult();
         if (result.isValid()) {
             List<LLResultTypes.FiducialResult> fiducialResults = result.getFiducialResults();
@@ -145,6 +148,8 @@ public class Limelight {
     }
 
     public void setPipeline (Pipeline pipeline) {
+
+        if (limelight == null) return;
 
         int index = -1;
         String type = "";

@@ -12,11 +12,15 @@ public class Intake {
 
     public Intake(LinearOpMode opMode) {
         intake = opMode.hardwareMap.get(DcMotorEx.class, Config.INTAKE);
-        intake.setDirection(DcMotorSimple.Direction.REVERSE);
+        intake.setDirection(DcMotorSimple.Direction.FORWARD);
     }
 
     public void setSpeed(double speed) {
+
         this.speed = speed;
+        if (running) {
+            intake.setPower(speed);
+        }
     }
 
     /**

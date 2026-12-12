@@ -12,7 +12,8 @@ import java.io.FileWriter;
 import java.util.ArrayList;
 
 public class Settings {
-    private static final String settingsPath = String.format("%s%s", AppUtil.FIRST_FOLDER.getAbsolutePath(), "/temp/Config.txt");
+    //private static final String settingsPath = String.format("%s%s", AppUtil.FIRST_FOLDER.getAbsolutePath(), "/settings/Config.txt");
+    private static final String settingsDir = String.format("%s/%s/", AppUtil.FIRST_FOLDER.getAbsolutePath(), "settings");
 
     public static class MotorSettings {
         String      name;
@@ -26,15 +27,15 @@ public class Settings {
         }
     }
 
-    public static class DriveSettings {
+    public static class RobotSettings {
         public double speedMin;
         public double speedMax;
-        public double driveFactor;
+        public double luancherSpeed;
         public double strafeFactor;
         public double turnFactor;
     }
 
-    DriveSettings driveSettings;
+    RobotSettings robotSettings;
     MotorSettings motorSettings[];
     ArrayList<MotorSettings> m;
 
@@ -43,12 +44,12 @@ public class Settings {
     private static void initSettings () {
         settings = new Settings();
 
-        settings.driveSettings = new DriveSettings();
-        settings.driveSettings.speedMin = 0.2;
-        settings.driveSettings.speedMax = 0.95;
-        settings.driveSettings.driveFactor = 1;
-        settings.driveSettings.strafeFactor = 1;
-        settings.driveSettings.turnFactor = 10;
+        settings.robotSettings = new RobotSettings();
+        settings.robotSettings.speedMin = 0.2;
+        settings.robotSettings.speedMax = 0.95;
+        settings.robotSettings.luancherSpeed = 1;
+        settings.robotSettings.strafeFactor = 1;
+        settings.robotSettings.turnFactor = 10;
 
         settings.motorSettings = new MotorSettings[3];
         settings.motorSettings[0] = new MotorSettings("motorOne", 100, 200);
@@ -59,10 +60,30 @@ public class Settings {
         //settings.m.add(new MotorSettings("motorFour", 100, 200));
     }
 
+    private static String getSettingsPath (String extension) {
+
+        return String.format("%s%s.%s", settingsDir, "RobotSettings", extension);
+    }
+
+    private static void makeSettingsDirectory() {
+
+        // create the directory if it does not exist.
+        File directory = new File(settingsDir);
+        boolean exist = directory.exists();
+
+        if (! exist ) {
+            boolean created = directory.mkdir();
+            if (! created) {
+                Logger.warning("could not create directory %s", settingsDir);
+            }
+        }
+    }
+
     private static void readSettings() {
 
         if (settings == null) {
             try {
+                String settingsPath = getSettingsPath("txt");
                 BufferedReader br = new BufferedReader(new FileReader(settingsPath));
                 settings = new Gson().fromJson(br, Settings.class);
             } catch (Exception e) {
@@ -75,14 +96,17 @@ public class Settings {
     public static void writeSettings ()  {
 
         try {
+            String settingsPath = getSettingsPath("txt");
             File file = new File(settingsPath);
             Logger.message("%s exist is %b", settingsPath, file.exists());
             if (file.exists()) {
-                String path = String.format("%s%s", AppUtil.FIRST_FOLDER.getAbsolutePath(), "/temp/Config.bak");
+                String path = getSettingsPath("bak");
                 boolean renamed = file.renameTo(new File(path));
                 if (renamed)
                     Logger.message("%s renamed to %s", settingsPath, path);
             }
+
+            makeSettingsDirectory();
 
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             FileWriter f = new FileWriter(settingsPath, false);
@@ -96,33 +120,19 @@ public class Settings {
         }
     }
 
-    public static double getDriveFactor() {
+    public static double getLauncherSpeed() {
         readSettings();
-        return settings.driveSettings.driveFactor;
-    }
-
-    public static void setDriveFactor(double driveFactor) {
-        readSettings();
-        settings.driveSettings.driveFactor = driveFactor;
+        return settings.robotSettings.luancherSpeed;
     }
 
     public static double getStrafeFactor() {
         readSettings();
-        return settings.driveSettings.strafeFactor;
-    }
-
-    public static void setStrafeFactor(double strafeFactor) {
-        readSettings();
-        settings.driveSettings.strafeFactor = strafeFactor;
+        return settings.robotSettings.strafeFactor;
     }
 
     public static double getTurnFactor() {
         readSettings();
-        return settings.driveSettings.turnFactor;
+        return settings.robotSettings.turnFactor;
     }
 
-    public static void setTurnFactor(double turnFactor) {
-        readSettings();
-        settings.driveSettings.turnFactor = turnFactor;
-    }
 }
