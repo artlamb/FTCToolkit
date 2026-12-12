@@ -15,7 +15,7 @@ public class Trigger extends Thread {
     private volatile TRIGGER_STATE state = TRIGGER_STATE.IDLE;
     private long startTime = 0;
 
-    private final double power = 0.3;
+    private double power = 0.3;
 
     private long timeout = 3000;
 
@@ -129,4 +129,7 @@ public class Trigger extends Thread {
         Logger.debug("trigger on in reverse");
     }
 
+    public void setSpeed (double power) {
+        this.power = power;
+    }
 }

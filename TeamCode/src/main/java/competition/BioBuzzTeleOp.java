@@ -35,6 +35,7 @@ import utils.Pose;
 public class BioBuzzTeleOp extends LinearOpMode {
 
     double intakeSpeed = 0.6;
+    double triggerSpeed = 0.3;
     public static double launcherSpeed = 78;
     public static double idleSpeed = 78;
     //public static PIDFCoefficients coefficientsLeft  = new PIDFCoefficients(50, 0, 0, 14.5);
@@ -44,7 +45,8 @@ public class BioBuzzTeleOp extends LinearOpMode {
     Floodgate floodgate;
 
     Increment speedIncrement;
-    Increment intakeSspeedIncrement;
+    Increment intakeSpeedIncrement;
+    Increment triggerSpeedIncrement;
 
     private double speed = launcherSpeed;
     boolean running = false;
@@ -68,6 +70,7 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
     Telemetry.Item speedMsg;
     Telemetry.Item intakeSpeedMsg;
+    Telemetry.Item triggerSpeedMsg;
     boolean customSpeed = true;
 
     @Override
@@ -109,19 +112,23 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
         trigger = new Trigger(this);
         trigger.start();
+        trigger.setSpeed(triggerSpeed);
 
         gate = new Gate(this);
         gate.start();
         gate.close(0);
 
         speedIncrement = new Increment(1, 2, 3);
-        intakeSspeedIncrement = new Increment(0.01, 0.02, 0.03);
+        intakeSpeedIncrement = new Increment(0.01, 0.02, 0.03);
+        triggerSpeedIncrement = new Increment(0.01, 0.02, 0.03);
 
         speedMsg = telemetry.addData("Motor speed", 0);
         intakeSpeedMsg = telemetry.addData("Intake speed", 0);
+        triggerSpeedMsg = telemetry.addData("Trigger speed", 0);
 
         displayLauncherSpeed();
         displayIntakeSpeed();
+        displayTriggerSpeed();
 
         telemetry.addData("\nControls", "\n" +
                 "  a - start / stop launcher motors\n" +
@@ -132,6 +139,8 @@ public class BioBuzzTeleOp extends LinearOpMode {
                 "  right bumper - increase motor speed\n" +
                 "  dpad down - decrease intake speed\n" +
                 "  dpad up  - increase intake speed\n" +
+                "  dpad left - decrease trigger speed\n" +
+                "  dpad right  - increase trigger speed\n" +
                 "\n");
         telemetry.update();
     }
@@ -174,6 +183,7 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
         } else if (gamepad.left_trigger > 0) {
             // Pull the trigger and release if after a predetermined number of milliseconds
+            trigger.on();
             gate.open();
             while (gamepad.left_trigger > 0) {
                 Thread.yield();
@@ -181,7 +191,7 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
         } else if (gamepad.right_trigger > 0) {
             // Open the gate for as long as the trigger is held.
-            trigger.on();
+            trigger.on(0);
             gate.open(0);
             while (gamepad.right_trigger > 0) {
                 Thread.yield();
@@ -211,9 +221,9 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
         } else if (gamepad.dpad_down) {
             // decrease to intake motor speed
-            intakeSspeedIncrement.reset();
+            intakeSpeedIncrement.reset();
             while (gamepad.dpad_down) {
-                intakeSpeed = Math.max(intakeSpeed - intakeSspeedIncrement.get(), 0.3);
+                intakeSpeed = Math.max(intakeSpeed - intakeSpeedIncrement.get(), 0.3);
                 intake.setSpeed(intakeSpeed);
                 displayIntakeSpeed();
                 telemetry.update();
@@ -221,11 +231,31 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
         } else if (gamepad.dpad_up) {
             // increase to intake motor speed
-            intakeSspeedIncrement.reset();
+            intakeSpeedIncrement.reset();
             while (gamepad.dpad_up) {
-                intakeSpeed = Math.min(intakeSpeed + intakeSspeedIncrement.get(), 0.9);
+                intakeSpeed = Math.min(intakeSpeed + intakeSpeedIncrement.get(), 0.9);
                 intake.setSpeed(intakeSpeed);
                 displayIntakeSpeed();
+                telemetry.update();
+            }
+
+        } else if (gamepad.dpad_left) {
+            // decrease to trigger motor speed
+            triggerSpeedIncrement.reset();
+            while (gamepad.dpad_left) {
+                triggerSpeed = Math.max(triggerSpeed - triggerSpeedIncrement.get(), 0.1);
+                trigger.setSpeed(triggerSpeed);
+                displayTriggerSpeed();
+                telemetry.update();
+            }
+
+        } else if (gamepad.dpad_right) {
+            // increase to trigger motor speed
+            triggerSpeedIncrement.reset();
+            while (gamepad.dpad_right) {
+                triggerSpeed = Math.min(triggerSpeed + triggerSpeedIncrement.get(), 0.9);
+                trigger.setSpeed(triggerSpeed);
+                displayTriggerSpeed();
                 telemetry.update();
             }
         }
@@ -292,6 +322,10 @@ public class BioBuzzTeleOp extends LinearOpMode {
 
     private void displayIntakeSpeed() {
         intakeSpeedMsg.setValue("%5.2f", intakeSpeed);
+    }
+
+    private void displayTriggerSpeed() {
+        triggerSpeedMsg.setValue("%5.2f", triggerSpeed);
     }
 
     private void setPID( ) {
